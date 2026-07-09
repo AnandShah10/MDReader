@@ -2,22 +2,52 @@ import * as vscode from 'vscode';
 import * as marked from 'marked';
 
 let previewPanel: vscode.WebviewPanel | undefined;
+let previewedDocUri: vscode.Uri | undefined;
+let updateTimeout: NodeJS.Timeout | undefined;
+
+const DEBOUNCE_MS = 150;
 
 export function activate(context: vscode.ExtensionContext) {
 
     const disposable = vscode.commands.registerCommand('mdreader.preview', () => {
-        previewMarkdown(context);
+        openPreview(context);
     });
     context.subscriptions.push(disposable);
 
-    vscode.workspace.onDidChangeTextDocument(event => {
-        if (vscode.window.activeTextEditor?.document.languageId === 'markdown') {
-            previewMarkdown(context);
+    // Registered ONCE. Never reveals/steals focus. Only updates if the
+    // preview is already open and the change belongs to the previewed doc.
+    const changeDisposable = vscode.workspace.onDidChangeTextDocument(event => {
+        if (
+            previewPanel &&
+            previewedDocUri &&
+            event.document.uri.toString() === previewedDocUri.toString()
+        ) {
+            scheduleUpdate(event.document.getText(), context);
+        }
+    });
+    context.subscriptions.push(changeDisposable);
+
+    // Fallback: catch external changes (git pull, other editors) that don't
+    // fire onDidChangeTextDocument but do land on disk + get saved.
+    const saveDisposable = vscode.workspace.onDidSaveTextDocument(document => {
+        if (
+            previewPanel &&
+            previewedDocUri &&
+            document.uri.toString() === previewedDocUri.toString()
+        ) {
+            scheduleUpdate(document.getText(), context);
+        }
+    });
+    context.subscriptions.push(saveDisposable);
+
+    context.subscriptions.push({
+        dispose: () => {
+            if (updateTimeout) clearTimeout(updateTimeout);
         }
     });
 }
 
-function previewMarkdown(context: vscode.ExtensionContext) {
+async function openPreview(context: vscode.ExtensionContext) {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
         vscode.window.showInformationMessage('No active editor found.');
@@ -29,19 +59,22 @@ function previewMarkdown(context: vscode.ExtensionContext) {
     }
 
     const document = editor.document;
-    const content = document.getText();
-
-    const htmlContent: string = marked.parse(content).toString();
+    previewedDocUri = document.uri;
+    const htmlContent = await renderMarkdown(document.getText());
 
     if (previewPanel) {
-        previewPanel.reveal(vscode.ViewColumn.Beside);
+        // Explicit user action, so revealing is expected here — but still
+        // avoid stealing focus from the editor.
+        previewPanel.reveal(vscode.ViewColumn.Beside, true); // preserveFocus = true
     } else {
         previewPanel = vscode.window.createWebviewPanel(
             'mdreader',
             'MD Reader Preview',
-            vscode.ViewColumn.Beside,
+            { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
             {
-                enableScripts: true,
+                // No scripts needed for a static preview — removes the XSS
+                // vector entirely rather than trying to sanitize around it.
+                enableScripts: false,
                 retainContextWhenHidden: true,
                 localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')]
             }
@@ -49,30 +82,59 @@ function previewMarkdown(context: vscode.ExtensionContext) {
 
         previewPanel.onDidDispose(() => {
             previewPanel = undefined;
+            previewedDocUri = undefined;
+            if (updateTimeout) {
+                clearTimeout(updateTimeout);
+                updateTimeout = undefined;
+            }
         });
     }
 
     previewPanel.webview.html = getWebviewContent(htmlContent, previewPanel.webview, context);
+}
 
-    const changeDisposable = vscode.workspace.onDidChangeTextDocument(e => {
-        if (e.document.uri.toString() === document.uri.toString() && previewPanel) {
-            const updatedHtml: string = marked.parse(e.document.getText()).toString();
-            previewPanel.webview.html = getWebviewContent(updatedHtml, previewPanel.webview, context);
-        }
-    });
+function scheduleUpdate(text: string, context: vscode.ExtensionContext) {
+    if (updateTimeout) clearTimeout(updateTimeout);
+    updateTimeout = setTimeout(() => {
+        updatePreviewContent(text, context);
+    }, DEBOUNCE_MS);
+}
 
-    previewPanel.onDidDispose(() => changeDisposable.dispose());
+async function updatePreviewContent(text: string, context: vscode.ExtensionContext) {
+    if (!previewPanel) return;
+    const htmlContent = await renderMarkdown(text);
+    // Only swaps HTML — never calls reveal(), so focus stays in the editor.
+    previewPanel.webview.html = getWebviewContent(htmlContent, previewPanel.webview, context);
+}
+
+/**
+ * Wraps marked.parse to guarantee a string is returned, even if a plugin
+ * enables async rendering (in which case marked.parse() returns a Promise
+ * and calling .toString() on it silently yields "[object Promise]").
+ */
+async function renderMarkdown(text: string): Promise<string> {
+    const result = marked.parse(text, { async: false });
+    const html = result instanceof Promise ? await result : result;
+    return html as string;
 }
 
 function getWebviewContent(htmlContent: string, webview: vscode.Webview, context: vscode.ExtensionContext): string {
     const cssUri = webview.asWebviewUri(
         vscode.Uri.joinPath(context.extensionUri, 'media', 'preview.css')
     );
+    // Strict CSP: no scripts allowed, styles only from this extension,
+    // images allowed from the extension and https sources.
+    const csp = [
+        `default-src 'none'`,
+        `style-src ${webview.cspSource}`,
+        `img-src ${webview.cspSource} https: data:`
+    ].join('; ');
 
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="${csp}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MD Reader Preview</title>
     <link href="${cssUri}" rel="stylesheet">
@@ -85,4 +147,6 @@ function getWebviewContent(htmlContent: string, webview: vscode.Webview, context
 </html>`;
 }
 
-export function deactivate() {}
+export function deactivate() {
+    if (updateTimeout) clearTimeout(updateTimeout);
+}
