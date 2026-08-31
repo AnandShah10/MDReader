@@ -1,7 +1,7 @@
 {
   "name": "mdreader",
   "displayName": "MD Reader",
-  "description": "A professional Markdown previewer for VS Code with real-time live preview (with toolbar) + separate full render viewer option. Both feature syntax highlighting (Highlight.js), GitHub-style rendering, and 'Open Original' button.",
+  "description": "A clean, professional Markdown previewer for VS Code. Two modes: side-by-side Preview and in-place Full Render. Both use identical GitHub-styled rendering with real-time updates, Highlight.js syntax highlighting (many languages), and no header/toolbar. Powered by `marked` for fast Markdown parsing.",
   "version": "0.0.7",
   "publisher": "AnandShah",
   "repository": {

@@ -10,7 +10,9 @@
 - **Preview** (`mdreader.preview`): opens side-by-side (non-intrusive).
 - **Full Render** (`mdreader.fullRender`): renders Markdown *in-place* (replaces the editor view).
 
-Both deliver identical clean GitHub-styled rendering with syntax highlighting (via Highlight.js), real-time debounced updates, and no toolbar/header. Uses `marked` + HLJS core for fast, accurate parsing.
+Both deliver identical clean GitHub-styled rendering with syntax highlighting (via Highlight.js), real-time debounced updates, and no toolbar/header. 
+
+**How it works**: The extension uses the **`marked`** library (a fast, spec-compliant Markdown parser/compiler for JavaScript) to convert `.md` file content into HTML via `marked.parse()`. A custom `marked.Renderer` integrates with **Highlight.js** (`hljs.highlight()`) for accurate syntax highlighting of code blocks. The resulting HTML is displayed in a VS Code Webview with GitHub-inspired CSS.
 
 Developed by **Anand Shah**.
 
