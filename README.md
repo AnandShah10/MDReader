@@ -1,4 +1,4 @@
-# MD Reader - Markdown Previewer for VS Code
+# MD Reader - Professional Markdown Previewer for VS Code
 
 [![GitHub Repo stars](https://img.shields.io/github/stars/AnandShah10/MDReader?style=social)](https://github.com/AnandShah10/MDReader)
 [![GitHub issues](https://img.shields.io/github/issues/AnandShah10/MDReader)](https://github.com/AnandShah10/MDReader/issues)
@@ -6,17 +6,24 @@
 
 ## Overview
 
-**MD Reader** is a lightweight and user-friendly Visual Studio Code extension designed to provide a seamless Markdown preview experience. It renders Markdown files in a dedicated webview panel with customizable styling, making it easier for developers, writers, and documentation enthusiasts to preview their content without leaving their editor.
+**MD Reader** is a lightweight, professional Markdown previewer for VS Code with two modes:
+- **Preview** (`mdreader.preview`): opens side-by-side (non-intrusive).
+- **Full Render** (`mdreader.fullRender`): renders Markdown *in-place* (replaces the editor view).
 
-Developed by **Anand Shah**, this extension leverages the power of the `marked` library for accurate Markdown parsing and offers a clean, professional interface.
+Both deliver identical clean GitHub-styled rendering with syntax highlighting (via Highlight.js), real-time debounced updates, and no toolbar/header. Uses `marked` + HLJS core for fast, accurate parsing.
+
+Developed by **Anand Shah**.
 
 ## Features
 
-- **Real-time Preview**: Instantly preview the active Markdown file in a side panel.
-- **Custom Styling**: Enhanced CSS for better readability, including syntax highlighting for code blocks.
-- **Easy Activation**: Trigger the preview via command palette (Ctrl+Shift+P) or assign a custom keybinding.
-- **Lightweight**: Minimal dependencies and fast loading times.
-- **Cross-compatible**: Works with VS Code's latest versions (1.80.0+).
+- **Dual Modes**: Lightweight side-by-side **Preview** + **Full Render** (opens in active editor column, replacing the Markdown source for focused viewing).
+- **Real-time Live Updates**: Debounced (150ms) on edit/save; works independently for both panels.
+- **Syntax Highlighting**: Highlight.js (core bundle) with GitHub-like theme; supports JavaScript, TypeScript, Python, Java, C#, C++, Go, Rust, SQL, Bash, JSON, YAML, XML, Markdown + aliases and auto-detection.
+- **Clean Unified Styling**: Both modes use identical GitHub-inspired `markdown-body` (centered max-width 980px, padding, tables, blockquotes, etc.). No header or toolbar.
+- **Editor Integration**: Eye icon (`$(eye)`) for preview + book icon (`$(book)`) for full render in editor title bar; available in context menu and Command Palette.
+- **Secure & Lightweight**: Simplified CSP, `enableScripts: false`, `retainContextWhenHidden: true`, minimal dependencies.
+- **Focus Behavior**: Preview preserves editor focus; full render takes the main view.
+- **Cross-compatible**: VS Code ^1.80.0+.
 
 ## Installation
 
@@ -55,30 +62,39 @@ vsce package
 
 ## Usage
 
-1. Open a Markdown file (`.md`) in VS Code.
-2. Open the Command Palette (Ctrl+Shift+P).
-3. Type and select **MD Reader: Preview Active File**.
-4. A preview panel will open on the side, rendering your Markdown content.
+1. Open a `.md` file in VS Code.
+2. **Preview**: Click the eye icon (`$(eye)`) in the editor title bar, use the context menu, or run **MD Reader: Preview Active File** (Command Palette, Ctrl+Shift+P). Opens side-by-side without stealing focus.
+3. **Full Render**: Click the book icon (`$(book)`) or run **MD Reader: Open Full Render**. Replaces the editor with the rendered view (active column).
+4. Both show clean, syntax-highlighted Markdown (identical styling, live updates on change/save).
 
-You can also assign a keyboard shortcut to the command in VS Code's Keyboard Shortcuts settings.
+**Common Features:**
+- Real-time GitHub-styled rendering with Highlight.js for code blocks.
+- See [`SAMPLE.md`](SAMPLE.md) for test content (tables, lists, multi-language code, blockquotes, etc.).
+
+Assign custom keybindings for `mdreader.preview` or `mdreader.fullRender` in VS Code Keyboard Shortcuts.
 
 ## Screenshots
 
-### Preview Button
-![Preview in Action](/media/screenshot1.png)
+### Editor Title Bar Icons (for both modes)
+![Editor Title Bar Icons](/media/screenshot1.png)
 
-### Preview Panel
-![Preview in Action](/media/screenshot2.png)
+### Lightweight Preview (side-by-side, clean)
+![Previewer](/media/screenshot2.png)
+
+### Full Render (in-place editor replacement, clean)
+![Full Render](/media/screenshot3.png)
+
+> **Note**: Both modes now render *identically* with clean GitHub-style Markdown (no header/toolbar/button, per latest updates). Screenshot 2 shows the side preview; Screenshot 3 shows full render in the main editor area. Test with [`SAMPLE.md`](SAMPLE.md) (multi-language code blocks, tables, lists, etc.) to see HLJS syntax highlighting in action.
+
+## Changelog
+
+See the full [CHANGELOG.md](CHANGELOG.md) for detailed version history (v0.0.7 removed header/toolbar for identical clean rendering in both modes, switched full render to in-place Active column, and cleaned up code/CSS; earlier versions added dual modes, HLJS, editor icons, and unified GitHub styling).
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request or open an Issue on the [GitHub repository](https://github.com/AnandShah10/MDReader).
+Contributions are welcome (bug fixes, more languages, dark theme support, Mermaid diagrams, etc.)! See [CHANGELOG.md](CHANGELOG.md) and the code for current implementation. Fork the repo, create a feature branch, and submit a Pull Request or open an [Issue](https://github.com/AnandShah10/MDReader/issues).
 
-1. Fork the repo.
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
+Development: `npm install`, `npm run compile`, press F5 in VS Code to test both `mdreader.preview` (side panel) and `mdreader.fullRender` (in-place).
 
 ## Support & Issues
 

@@ -1,4 +1,5 @@
-/* Basic CSS for Markdown preview, inspired by GitHub's style */
+/* Basic CSS for both MD Reader Preview and Full Render (GitHub-inspired, clean). 
+   No header/toolbar — both modes now render identical clean markdown-body content. */
 .markdown-body {
   box-sizing: border-box;
   min-width: 200px;
@@ -116,4 +117,40 @@
   max-width: 100%;
   box-sizing: content-box;
   background-color: #fff;
+}
+
+/* Enhanced code syntax highlighting integration (GitHub-like) */
+.markdown-body pre {
+  padding: 0;
+  margin-bottom: 16px;
+  background-color: #f6f8fa;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #d1d5da;
+}
+
+.markdown-body pre code.hljs {
+  padding: 16px;
+  display: block;
+  overflow-x: auto;
+  background-color: #ffffff;
+  font-size: 85%;
+  line-height: 1.45;
+  border-radius: 6px;
+  margin: 0;
+}
+
+.markdown-body code:not(pre code) {
+  padding: 0.2em 0.4em;
+  margin: 0;
+  font-size: 85%;
+  background-color: rgba(27,31,35,0.05);
+  border-radius: 3px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* Ensure hljs styles take precedence and match GitHub theme */
+.markdown-body .hljs {
+  background: #ffffff;
+  color: #24292e;
 }

@@ -1,8 +1,8 @@
 {
   "name": "mdreader",
   "displayName": "MD Reader",
-  "description": "A professional Markdown previewer extension for Visual Studio Code, providing a customizable webview panel to render Markdown files with enhanced styling.",
-  "version": "0.0.4",
+  "description": "A professional Markdown previewer for VS Code with real-time live preview (with toolbar) + separate full render viewer option. Both feature syntax highlighting (Highlight.js), GitHub-style rendering, and 'Open Original' button.",
+  "version": "0.0.7",
   "publisher": "AnandShah",
   "repository": {
     "type": "git",
@@ -16,16 +16,51 @@
   ],
   "activationEvents": [
     "onLanguage:markdown",
-    "onCommand:mdreader.preview"
+    "onCommand:mdreader.preview",
+    "onCommand:mdreader.fullRender"
   ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {
         "command": "mdreader.preview",
-        "title": "MD Reader: Preview Active File"
+        "title": "MD Reader: Preview Active File",
+        "icon": "$(eye)",
+        "category": "MD Reader"
+      },
+      {
+        "command": "mdreader.fullRender",
+        "title": "MD Reader: Open Full Render",
+        "icon": "$(book)",
+        "category": "MD Reader"
       }
-    ]
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "mdreader.preview",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@1"
+        },
+        {
+          "command": "mdreader.fullRender",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "mdreader.preview",
+          "when": "resourceLangId == markdown",
+          "group": "navigation"
+        },
+        {
+          "command": "mdreader.fullRender",
+          "when": "resourceLangId == markdown",
+          "group": "navigation"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
@@ -33,13 +68,13 @@
     "watch": "tsc -watch -p ./"
   },
   "devDependencies": {
-    "@types/marked": "^4.0.0",
     "@types/node": "^25.5.0",
     "@types/vscode": "^1.80.0",
     "typescript": "^5.0.0"
   },
   "dependencies": {
-    "marked": "^12.0.0"
+    "marked": "^12.0.0",
+    "highlight.js": "^11.10.0"
   },
   "bugs": {
     "url": "https://github.com/AnandShah10/MDReader/issues"
