@@ -1,0 +1,13 @@
+.vscode/**
+.vscode-test/**
+out/test/**
+src/**
+.git
+.github
+.gitignore
+CONTRIBUTING.md
+*.vsix
+**/*.map
+**/*.ts
+node_modules/.cache
+.DS_Store
