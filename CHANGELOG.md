@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.8] - 2026-09-28
+
+### Fixed
+- **Local image rendering**: Relative and workspace images now load correctly in both Preview and Full Render. Paths are resolved relative to the Markdown file and converted via `webview.asWebviewUri`. `localResourceRoots` includes the document directory and all workspace folders.
+- **GFM support**: Enabled GitHub Flavored Markdown (`gfm: true`) so task lists, tables, strikethrough, and autolinks render correctly.
+- **marked v12 renderer API**: Switched `renderer.code` and added `renderer.image` to the token-based signature for compatibility with marked ≥ 12.
+- **Scroll jump on live update**: Scroll position is preserved across debounced HTML updates via a small nonce-protected script + `sessionStorage`.
+- **Parse errors**: Markdown parse failures no longer crash the panel; an error message is shown instead.
+
+### Added
+- **Dark theme & high-contrast**: Full light / dark / high-contrast styling for the markdown body and syntax highlighting (GitHub Dark palette when VS Code is in dark mode).
+- **More languages**: CSS, SCSS, Dockerfile, PowerShell, Ruby, PHP, Swift, Kotlin, INI/TOML, plus additional aliases (`html`, `c`, `docker`, `ps1`, etc.).
+- **Image security**: Only relative/local paths are rewritten; remote `https:` and `data:` URLs pass through unchanged. CSP still restricts image sources.
+
+### Changed
+- `enableScripts: true` (required for scroll restoration only). Scripts are nonce-protected; no user content is executed.
+- Panel `localResourceRoots` are refreshed when switching the tracked Markdown file.
+- Document URI is passed through the entire render/update pipeline so images resolve correctly on live edits.
+
 ## [0.0.7] - 2024-10-06
 
 ### Changed

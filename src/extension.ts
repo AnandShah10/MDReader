@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import * as marked from 'marked';
+import * as path from 'path';
+import { marked, Renderer } from 'marked';
 import hljs from 'highlight.js/lib/core';
 
 import javascript from 'highlight.js/lib/languages/javascript';
@@ -16,6 +17,15 @@ import json from 'highlight.js/lib/languages/json';
 import yaml from 'highlight.js/lib/languages/yaml';
 import xml from 'highlight.js/lib/languages/xml';
 import markdownLang from 'highlight.js/lib/languages/markdown';
+import css from 'highlight.js/lib/languages/css';
+import scss from 'highlight.js/lib/languages/scss';
+import dockerfile from 'highlight.js/lib/languages/dockerfile';
+import powershell from 'highlight.js/lib/languages/powershell';
+import ruby from 'highlight.js/lib/languages/ruby';
+import php from 'highlight.js/lib/languages/php';
+import swift from 'highlight.js/lib/languages/swift';
+import kotlin from 'highlight.js/lib/languages/kotlin';
+import ini from 'highlight.js/lib/languages/ini';
 
 let previewPanel: vscode.WebviewPanel | undefined;
 let previewedDocUri: vscode.Uri | undefined;
@@ -26,33 +36,105 @@ let fullUpdateTimeout: NodeJS.Timeout | undefined;
 
 const DEBOUNCE_MS = 150;
 
-// Create a custom renderer for syntax highlighting with Highlight.js
-// (registered languages are added in activate())
-const renderer = new marked.Renderer();
-renderer.code = (code: string, infostring: string | undefined): string => {
-    const lang = infostring?.match(/^\S*/)?.[0] || '';
-    let highlighted = code;
+function escapeHtml(text: string): string {
+    return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
-    if (lang && hljs.getLanguage(lang)) {
-        try {
-            const result = hljs.highlight(code, { language: lang, ignoreIllegals: true });
-            highlighted = result.value;
-        } catch (err) {
-            console.error('Highlight error for language', lang, ':', err);
+function isRemoteOrDataUrl(href: string): boolean {
+    return /^(https?:|data:|vscode-webview:|vscode-resource:)/i.test(href);
+}
+
+/**
+ * Build a marked Renderer that:
+ * - Highlights code with Highlight.js
+ * - Rewrites relative image srcs to webview-safe URIs
+ *
+ * Uses classic renderer signatures matching this project's marked types:
+ *   code(code, infostring, escaped)
+ *   image(href, title, text)
+ */
+function createRenderer(
+    webview: vscode.Webview,
+    documentUri: vscode.Uri | undefined
+): Renderer {
+    const renderer = new Renderer();
+
+    // Classic signature: (code, infostring, escaped)
+    renderer.code = (code: string, infostring: string | undefined, _escaped?: boolean): string => {
+        const language = (infostring || '').match(/^\S*/)?.[0] || '';
+        let highlighted = code;
+
+        if (language && hljs.getLanguage(language)) {
+            try {
+                highlighted = hljs.highlight(code, {
+                    language,
+                    ignoreIllegals: true
+                }).value;
+            } catch (err) {
+                console.error('Highlight error for language', language, ':', err);
+                highlighted = hljs.highlightAuto(code).value;
+            }
+        } else if (code.trim()) {
             highlighted = hljs.highlightAuto(code).value;
         }
-    } else {
-        // Fallback to auto-detection
-        const result = hljs.highlightAuto(code);
-        highlighted = result.value;
+
+        const languageClass = language ? `language-${escapeHtml(language)} ` : '';
+        return `<pre><code class="${languageClass}hljs">${highlighted}</code></pre>`;
+    };
+
+    // Classic signature: (href, title, text)
+    renderer.image = (href: string, title: string | null, text: string): string => {
+        let src = href || '';
+
+        if (src && !isRemoteOrDataUrl(src) && documentUri) {
+            try {
+                // Resolve relative to the Markdown file's directory
+                const baseDir = vscode.Uri.joinPath(documentUri, '..');
+                const resolved = path.isAbsolute(src)
+                    ? vscode.Uri.file(src)
+                    : vscode.Uri.joinPath(baseDir, src);
+                src = webview.asWebviewUri(resolved).toString();
+            } catch (err) {
+                console.error('Failed to resolve image path:', href, err);
+            }
+        }
+
+        const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
+        return `<img src="${escapeHtml(src)}" alt="${escapeHtml(text || '')}"${titleAttr}>`;
+    };
+
+    return renderer;
+}
+
+function getLocalResourceRoots(
+    context: vscode.ExtensionContext,
+    documentUri: vscode.Uri | undefined
+): vscode.Uri[] {
+    const roots: vscode.Uri[] = [
+        vscode.Uri.joinPath(context.extensionUri, 'media')
+    ];
+
+    // Allow images next to the Markdown file
+    if (documentUri && documentUri.scheme === 'file') {
+        roots.push(vscode.Uri.joinPath(documentUri, '..'));
     }
 
-    const languageClass = lang ? `language-${lang} ` : '';
-    return `<pre><code class="${languageClass}hljs">${highlighted}</code></pre>`;
-};
+    // Allow any workspace folder (covers images elsewhere in the project)
+    if (vscode.workspace.workspaceFolders) {
+        for (const folder of vscode.workspace.workspaceFolders) {
+            roots.push(folder.uri);
+        }
+    }
+
+    return roots;
+}
 
 export function activate(context: vscode.ExtensionContext) {
-
     const disposable = vscode.commands.registerCommand('mdreader.preview', () => {
         openPreview(context);
     });
@@ -63,8 +145,7 @@ export function activate(context: vscode.ExtensionContext) {
     });
     context.subscriptions.push(fullRenderDisposable);
 
-    // Register Highlight.js languages (core only - keeps bundle lightweight)
-    // These match the languages supported in SAMPLE.md and preview.css
+    // Register Highlight.js languages
     hljs.registerLanguage('javascript', javascript);
     hljs.registerLanguage('typescript', typescript);
     hljs.registerLanguage('python', python);
@@ -79,19 +160,34 @@ export function activate(context: vscode.ExtensionContext) {
     hljs.registerLanguage('yaml', yaml);
     hljs.registerLanguage('xml', xml);
     hljs.registerLanguage('markdown', markdownLang);
+    hljs.registerLanguage('css', css);
+    hljs.registerLanguage('scss', scss);
+    hljs.registerLanguage('dockerfile', dockerfile);
+    hljs.registerLanguage('powershell', powershell);
+    hljs.registerLanguage('ruby', ruby);
+    hljs.registerLanguage('php', php);
+    hljs.registerLanguage('swift', swift);
+    hljs.registerLanguage('kotlin', kotlin);
+    hljs.registerLanguage('ini', ini);
 
-    // Common aliases for better compatibility
+    // Aliases
     hljs.registerLanguage('js', javascript);
     hljs.registerLanguage('ts', typescript);
     hljs.registerLanguage('py', python);
     hljs.registerLanguage('cs', csharp);
     hljs.registerLanguage('c++', cpp);
+    hljs.registerLanguage('c', cpp);
     hljs.registerLanguage('shell', bash);
     hljs.registerLanguage('sh', bash);
+    hljs.registerLanguage('zsh', bash);
     hljs.registerLanguage('md', markdownLang);
+    hljs.registerLanguage('html', xml);
+    hljs.registerLanguage('htm', xml);
+    hljs.registerLanguage('docker', dockerfile);
+    hljs.registerLanguage('ps1', powershell);
+    hljs.registerLanguage('toml', ini);
+    hljs.registerLanguage('conf', ini);
 
-    // Registered ONCE. Never reveals/steals focus. Only updates if the
-    // corresponding panel is open and the change belongs to the tracked doc.
     const changeDisposable = vscode.workspace.onDidChangeTextDocument(event => {
         const uriStr = event.document.uri.toString();
         const text = event.document.getText();
@@ -100,20 +196,18 @@ export function activate(context: vscode.ExtensionContext) {
             previewedDocUri &&
             uriStr === previewedDocUri.toString()
         ) {
-            scheduleUpdate(text, context);
+            scheduleUpdate(text, context, event.document.uri);
         }
         if (
             fullRenderPanel &&
             fullRenderedDocUri &&
             uriStr === fullRenderedDocUri.toString()
         ) {
-            scheduleFullUpdate(text, context);
+            scheduleFullUpdate(text, context, event.document.uri);
         }
     });
     context.subscriptions.push(changeDisposable);
 
-    // Fallback: catch external changes (git pull, other editors) that don't
-    // fire onDidChangeTextDocument but do land on disk + get saved.
     const saveDisposable = vscode.workspace.onDidSaveTextDocument(document => {
         const uriStr = document.uri.toString();
         const text = document.getText();
@@ -122,14 +216,14 @@ export function activate(context: vscode.ExtensionContext) {
             previewedDocUri &&
             uriStr === previewedDocUri.toString()
         ) {
-            scheduleUpdate(text, context);
+            scheduleUpdate(text, context, document.uri);
         }
         if (
             fullRenderPanel &&
             fullRenderedDocUri &&
             uriStr === fullRenderedDocUri.toString()
         ) {
-            scheduleFullUpdate(text, context);
+            scheduleFullUpdate(text, context, document.uri);
         }
     });
     context.subscriptions.push(saveDisposable);
@@ -155,21 +249,23 @@ function openPreview(context: vscode.ExtensionContext) {
 
     const document = editor.document;
     previewedDocUri = document.uri;
-    const htmlContent = renderMarkdown(document.getText());
 
     if (previewPanel) {
-        // Explicit user action, so revealing is expected here — but still
-        // avoid stealing focus from the editor (per summary: simplified preview).
-        previewPanel.reveal(vscode.ViewColumn.Beside, true); // preserveFocus = true
+        // Update localResourceRoots in case the user switched to a different file
+        previewPanel.webview.options = {
+            ...previewPanel.webview.options,
+            localResourceRoots: getLocalResourceRoots(context, document.uri)
+        };
+        previewPanel.reveal(vscode.ViewColumn.Beside, true);
     } else {
         previewPanel = vscode.window.createWebviewPanel(
             'mdreader',
             'MD Reader Preview',
             { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
             {
-                enableScripts: false,
+                enableScripts: true, // needed for scroll restoration
                 retainContextWhenHidden: true,
-                localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')]
+                localResourceRoots: getLocalResourceRoots(context, document.uri)
             }
         );
 
@@ -183,7 +279,17 @@ function openPreview(context: vscode.ExtensionContext) {
         });
     }
 
-    previewPanel.webview.html = getWebviewContent(htmlContent, previewPanel.webview, context, false);
+    const htmlContent = renderMarkdown(
+        document.getText(),
+        previewPanel.webview,
+        document.uri
+    );
+    previewPanel.webview.html = getWebviewContent(
+        htmlContent,
+        previewPanel.webview,
+        context,
+        false
+    );
 }
 
 function openFullRender(context: vscode.ExtensionContext) {
@@ -199,12 +305,13 @@ function openFullRender(context: vscode.ExtensionContext) {
 
     const document = editor.document;
     fullRenderedDocUri = document.uri;
-    const htmlContent = renderMarkdown(document.getText());
     const panelTitle = `MD Reader - ${document.fileName.split(/[\\/]/).pop() || 'MD'}`;
 
     if (fullRenderPanel) {
-        // Update title in case user switched to a different Markdown file.
-        // Opens in Active column (replaces MD editor for true "render" view).
+        fullRenderPanel.webview.options = {
+            ...fullRenderPanel.webview.options,
+            localResourceRoots: getLocalResourceRoots(context, document.uri)
+        };
         fullRenderPanel.title = panelTitle;
         fullRenderPanel.reveal(vscode.ViewColumn.Active, false);
     } else {
@@ -213,9 +320,9 @@ function openFullRender(context: vscode.ExtensionContext) {
             panelTitle,
             { viewColumn: vscode.ViewColumn.Active, preserveFocus: false },
             {
-                enableScripts: false,
+                enableScripts: true,
                 retainContextWhenHidden: true,
-                localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')]
+                localResourceRoots: getLocalResourceRoots(context, document.uri)
             }
         );
 
@@ -229,46 +336,121 @@ function openFullRender(context: vscode.ExtensionContext) {
         });
     }
 
-    fullRenderPanel.webview.html = getWebviewContent(htmlContent, fullRenderPanel.webview, context, true);
+    const htmlContent = renderMarkdown(
+        document.getText(),
+        fullRenderPanel.webview,
+        document.uri
+    );
+    fullRenderPanel.webview.html = getWebviewContent(
+        htmlContent,
+        fullRenderPanel.webview,
+        context,
+        true
+    );
 }
 
-function scheduleUpdate(text: string, context: vscode.ExtensionContext) {
+function scheduleUpdate(
+    text: string,
+    context: vscode.ExtensionContext,
+    documentUri: vscode.Uri
+) {
     if (updateTimeout) clearTimeout(updateTimeout);
     updateTimeout = setTimeout(() => {
-        updatePreviewContent(text, context);
+        updatePreviewContent(text, context, documentUri);
     }, DEBOUNCE_MS);
 }
 
-function scheduleFullUpdate(text: string, context: vscode.ExtensionContext) {
+function scheduleFullUpdate(
+    text: string,
+    context: vscode.ExtensionContext,
+    documentUri: vscode.Uri
+) {
     if (fullUpdateTimeout) clearTimeout(fullUpdateTimeout);
     fullUpdateTimeout = setTimeout(() => {
-        updateFullRenderContent(text, context);
+        updateFullRenderContent(text, context, documentUri);
     }, DEBOUNCE_MS);
 }
 
-function updatePreviewContent(text: string, context: vscode.ExtensionContext) {
+function updatePreviewContent(
+    text: string,
+    context: vscode.ExtensionContext,
+    documentUri: vscode.Uri
+) {
     if (!previewPanel) return;
-    const htmlContent = renderMarkdown(text);
-    // Only swaps HTML — never calls reveal(), so focus stays in the editor.
-    previewPanel.webview.html = getWebviewContent(htmlContent, previewPanel.webview, context, false);
+    const htmlContent = renderMarkdown(text, previewPanel.webview, documentUri);
+    previewPanel.webview.html = getWebviewContent(
+        htmlContent,
+        previewPanel.webview,
+        context,
+        false
+    );
 }
 
-function updateFullRenderContent(text: string, context: vscode.ExtensionContext) {
+function updateFullRenderContent(
+    text: string,
+    context: vscode.ExtensionContext,
+    documentUri: vscode.Uri
+) {
     if (!fullRenderPanel) return;
-    const htmlContent = renderMarkdown(text);
-    fullRenderPanel.webview.html = getWebviewContent(htmlContent, fullRenderPanel.webview, context, true);
+    const htmlContent = renderMarkdown(text, fullRenderPanel.webview, documentUri);
+    fullRenderPanel.webview.html = getWebviewContent(
+        htmlContent,
+        fullRenderPanel.webview,
+        context,
+        true
+    );
 }
 
 /**
- * Renders Markdown to HTML using a custom renderer for syntax highlighting.
- * Uses Highlight.js (with pre-registered languages) via marked.Renderer.code().
- * Always returns a string (synchronous).
+ * Renders Markdown to HTML with GFM, syntax highlighting, and image path rewriting.
  */
-function renderMarkdown(text: string): string {
-    return marked.parse(text, { renderer }) as string;
+function renderMarkdown(
+    text: string,
+    webview: vscode.Webview,
+    documentUri: vscode.Uri | undefined
+): string {
+    try {
+        const renderer = createRenderer(webview, documentUri);
+        return marked.parse(text, {
+            renderer,
+            gfm: true,
+            breaks: false
+        }) as string;
+    } catch (err) {
+        console.error('Markdown parse error:', err);
+        return `<pre class="parse-error">Failed to render Markdown:\n${escapeHtml(String(err))}</pre>`;
+    }
 }
 
-function getWebviewContent(htmlContent: string, webview: vscode.Webview, context: vscode.ExtensionContext, isFullRender: boolean = false): string {
+function getNonce(): string {
+    let text = '';
+    const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    for (let i = 0; i < 32; i++) {
+        text += possible.charAt(Math.floor(Math.random() * possible.length));
+    }
+    return text;
+}
+
+function getThemeBodyClass(): string {
+    const kind = vscode.window.activeColorTheme.kind;
+    if (kind === vscode.ColorThemeKind.Dark) {
+        return 'vscode-dark';
+    }
+    if (kind === vscode.ColorThemeKind.HighContrast) {
+        return 'vscode-high-contrast';
+    }
+    if (kind === vscode.ColorThemeKind.HighContrastLight) {
+        return 'vscode-high-contrast';
+    }
+    return 'vscode-light';
+}
+
+function getWebviewContent(
+    htmlContent: string,
+    webview: vscode.Webview,
+    context: vscode.ExtensionContext,
+    isFullRender: boolean = false
+): string {
     const cssUri = webview.asWebviewUri(
         vscode.Uri.joinPath(context.extensionUri, 'media', 'preview.css')
     );
@@ -277,10 +459,41 @@ function getWebviewContent(htmlContent: string, webview: vscode.Webview, context
     );
 
     const title = isFullRender ? 'MD Reader Viewer' : 'MD Reader Preview';
+    const nonce = getNonce();
+    const themeClass = getThemeBodyClass();
 
-    // Both preview (side-by-side) and full-render (in-place Active column) now use identical
-    // clean content with no header or button — exactly as requested to match the previewer.
-    const csp = `default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} https: data:;`;
+    // Scripts only used for scroll restoration (trusted, nonce-protected)
+    const csp = [
+        `default-src 'none'`,
+        `style-src ${webview.cspSource} 'unsafe-inline'`,
+        `img-src ${webview.cspSource} https: data:`,
+        `script-src 'nonce-${nonce}'`
+    ].join('; ');
+
+    // Scroll restoration: save position before unload, restore after load
+    const scrollScript = `
+<script nonce="${nonce}">
+(function() {
+  var KEY = 'mdreader-scroll';
+  try {
+    var saved = sessionStorage.getItem(KEY);
+    if (saved) {
+      var y = parseInt(saved, 10);
+      if (!isNaN(y)) {
+        requestAnimationFrame(function() {
+          window.scrollTo(0, y);
+        });
+      }
+    }
+  } catch (e) {}
+
+  window.addEventListener('scroll', function() {
+    try {
+      sessionStorage.setItem(KEY, String(window.scrollY || window.pageYOffset || 0));
+    } catch (e) {}
+  }, { passive: true });
+})();
+</script>`;
 
     const bodyContent = `<div class="markdown-body">
         ${htmlContent}
@@ -296,8 +509,9 @@ function getWebviewContent(htmlContent: string, webview: vscode.Webview, context
     <link href="${cssUri}" rel="stylesheet">
     <link href="${highlightCssUri}" rel="stylesheet">
 </head>
-<body>
+<body class="${themeClass}">
     ${bodyContent}
+    ${scrollScript}
 </body>
 </html>`;
 }

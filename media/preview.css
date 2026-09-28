@@ -1,11 +1,19 @@
-/* Basic CSS for both MD Reader Preview and Full Render (GitHub-inspired, clean). 
-   No header/toolbar — both modes now render identical clean markdown-body content. */
+/* MD Reader – GitHub-inspired Markdown body with light + dark + high-contrast support.
+   Both Preview and Full Render use this stylesheet. */
+
+/* ---------- Base (light) ---------- */
 .markdown-body {
   box-sizing: border-box;
   min-width: 200px;
   max-width: 980px;
   margin: 0 auto;
   padding: 45px;
+  color: #24292e;
+  background-color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-size: 16px;
+  line-height: 1.5;
+  word-wrap: break-word;
 }
 
 @media (max-width: 767px) {
@@ -20,10 +28,10 @@
 .markdown-body h4,
 .markdown-body h5,
 .markdown-body h6 {
-  margin-top: 0;
+  margin-top: 24px;
   margin-bottom: 16px;
-  font-weight: bold;
-  line-height: 1.5;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .markdown-body h1 {
@@ -57,7 +65,7 @@
 
 .markdown-body p {
   margin-top: 0;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
 .markdown-body ul,
@@ -71,28 +79,38 @@
   margin-bottom: 0.25em;
 }
 
-.markdown-body code {
-  padding: 0.2em 0.4em;
-  margin: 0;
-  font-size: 85%;
-  background-color: rgba(27,31,35,0.05);
-  border-radius: 3px;
+.markdown-body li + li {
+  margin-top: 0.25em;
 }
 
-.markdown-body pre {
-  padding: 16px;
-  overflow: auto;
-  font-size: 85%;
-  line-height: 1.45;
-  background-color: #f6f8fa;
-  border-radius: 6px;
+/* Task lists (GFM) */
+.markdown-body ul.contains-task-list {
+  list-style-type: none;
+  padding-left: 0;
+}
+
+.markdown-body .task-list-item {
+  list-style-type: none;
+}
+
+.markdown-body .task-list-item input[type="checkbox"] {
+  margin: 0 0.5em 0 0.2em;
+  vertical-align: middle;
 }
 
 .markdown-body blockquote {
   padding: 0 1em;
   color: #6a737d;
   border-left: 0.25em solid #dfe2e5;
-  margin: 0;
+  margin: 0 0 16px 0;
+}
+
+.markdown-body blockquote > :first-child {
+  margin-top: 0;
+}
+
+.markdown-body blockquote > :last-child {
+  margin-bottom: 0;
 }
 
 .markdown-body table {
@@ -100,6 +118,8 @@
   border-collapse: collapse;
   width: 100%;
   margin-bottom: 16px;
+  display: block;
+  overflow-x: auto;
 }
 
 .markdown-body td,
@@ -110,16 +130,53 @@
 
 .markdown-body th {
   background-color: #f6f8fa;
+  font-weight: 600;
   text-align: left;
+}
+
+.markdown-body tr:nth-child(2n) {
+  background-color: #f6f8fa;
 }
 
 .markdown-body img {
   max-width: 100%;
   box-sizing: content-box;
   background-color: #fff;
+  border-style: none;
 }
 
-/* Enhanced code syntax highlighting integration (GitHub-like) */
+.markdown-body a {
+  color: #0366d6;
+  text-decoration: none;
+}
+
+.markdown-body a:hover {
+  text-decoration: underline;
+}
+
+.markdown-body hr {
+  height: 0.25em;
+  padding: 0;
+  margin: 24px 0;
+  background-color: #e1e4e8;
+  border: 0;
+}
+
+.markdown-body del {
+  text-decoration: line-through;
+}
+
+/* Inline code */
+.markdown-body code:not(pre code) {
+  padding: 0.2em 0.4em;
+  margin: 0;
+  font-size: 85%;
+  background-color: rgba(27, 31, 35, 0.05);
+  border-radius: 3px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* Code blocks */
 .markdown-body pre {
   padding: 0;
   margin-bottom: 16px;
@@ -138,19 +195,272 @@
   line-height: 1.45;
   border-radius: 6px;
   margin: 0;
-}
-
-.markdown-body code:not(pre code) {
-  padding: 0.2em 0.4em;
-  margin: 0;
-  font-size: 85%;
-  background-color: rgba(27,31,35,0.05);
-  border-radius: 3px;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
-/* Ensure hljs styles take precedence and match GitHub theme */
 .markdown-body .hljs {
   background: #ffffff;
   color: #24292e;
+}
+
+.markdown-body .parse-error {
+  color: #b31d28;
+  background: #ffeef0;
+  padding: 16px;
+  border-radius: 6px;
+}
+
+/* ---------- Dark theme (VS Code body.vscode-dark) ---------- */
+body.vscode-dark .markdown-body,
+.vscode-dark .markdown-body {
+  color: #c9d1d9;
+  background-color: #0d1117;
+}
+
+body.vscode-dark .markdown-body h1,
+body.vscode-dark .markdown-body h2,
+.vscode-dark .markdown-body h1,
+.vscode-dark .markdown-body h2 {
+  border-bottom-color: #21262d;
+}
+
+body.vscode-dark .markdown-body h6,
+.vscode-dark .markdown-body h6 {
+  color: #8b949e;
+}
+
+body.vscode-dark .markdown-body blockquote,
+.vscode-dark .markdown-body blockquote {
+  color: #8b949e;
+  border-left-color: #3b434b;
+}
+
+body.vscode-dark .markdown-body td,
+body.vscode-dark .markdown-body th,
+.vscode-dark .markdown-body td,
+.vscode-dark .markdown-body th {
+  border-color: #30363d;
+}
+
+body.vscode-dark .markdown-body th,
+.vscode-dark .markdown-body th {
+  background-color: #161b22;
+}
+
+body.vscode-dark .markdown-body tr:nth-child(2n),
+.vscode-dark .markdown-body tr:nth-child(2n) {
+  background-color: #161b22;
+}
+
+body.vscode-dark .markdown-body img,
+.vscode-dark .markdown-body img {
+  background-color: transparent;
+}
+
+body.vscode-dark .markdown-body a,
+.vscode-dark .markdown-body a {
+  color: #58a6ff;
+}
+
+body.vscode-dark .markdown-body hr,
+.vscode-dark .markdown-body hr {
+  background-color: #21262d;
+}
+
+body.vscode-dark .markdown-body code:not(pre code),
+.vscode-dark .markdown-body code:not(pre code) {
+  background-color: rgba(110, 118, 129, 0.2);
+}
+
+body.vscode-dark .markdown-body pre,
+.vscode-dark .markdown-body pre {
+  background-color: #161b22;
+  border-color: #30363d;
+}
+
+body.vscode-dark .markdown-body pre code.hljs,
+.vscode-dark .markdown-body pre code.hljs {
+  background-color: #0d1117;
+  color: #c9d1d9;
+}
+
+body.vscode-dark .markdown-body .hljs,
+.vscode-dark .markdown-body .hljs {
+  background: #0d1117;
+  color: #c9d1d9;
+}
+
+body.vscode-dark .markdown-body .parse-error,
+.vscode-dark .markdown-body .parse-error {
+  color: #f85149;
+  background: #3d1214;
+}
+
+/* ---------- High contrast ---------- */
+body.vscode-high-contrast .markdown-body,
+.vscode-high-contrast .markdown-body {
+  color: #ffffff;
+  background-color: #000000;
+}
+
+body.vscode-high-contrast .markdown-body h1,
+body.vscode-high-contrast .markdown-body h2,
+.vscode-high-contrast .markdown-body h1,
+.vscode-high-contrast .markdown-body h2 {
+  border-bottom-color: #ffffff;
+}
+
+body.vscode-high-contrast .markdown-body a,
+.vscode-high-contrast .markdown-body a {
+  color: #3794ff;
+}
+
+body.vscode-high-contrast .markdown-body pre,
+body.vscode-high-contrast .markdown-body pre code.hljs,
+.vscode-high-contrast .markdown-body pre,
+.vscode-high-contrast .markdown-body pre code.hljs {
+  background-color: #000000;
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+body.vscode-high-contrast .markdown-body td,
+body.vscode-high-contrast .markdown-body th,
+.vscode-high-contrast .markdown-body td,
+.vscode-high-contrast .markdown-body th {
+  border-color: #ffffff;
+}
+
+/* Prefer VS Code theme variables when available */
+body {
+  background-color: var(--vscode-editor-background, transparent);
+  color: var(--vscode-editor-foreground, inherit);
+}
+
+/* ---------- Dark syntax highlighting (GitHub Dark palette) ---------- */
+body.vscode-dark .hljs-doctag,
+body.vscode-dark .hljs-keyword,
+body.vscode-dark .hljs-meta .hljs-keyword,
+body.vscode-dark .hljs-template-tag,
+body.vscode-dark .hljs-template-variable,
+body.vscode-dark .hljs-type,
+body.vscode-dark .hljs-variable.language_,
+.vscode-dark .hljs-doctag,
+.vscode-dark .hljs-keyword,
+.vscode-dark .hljs-meta .hljs-keyword,
+.vscode-dark .hljs-template-tag,
+.vscode-dark .hljs-template-variable,
+.vscode-dark .hljs-type,
+.vscode-dark .hljs-variable.language_ {
+  color: #ff7b72;
+}
+
+body.vscode-dark .hljs-title,
+body.vscode-dark .hljs-title.class_,
+body.vscode-dark .hljs-title.class_.inherited__,
+body.vscode-dark .hljs-title.function_,
+.vscode-dark .hljs-title,
+.vscode-dark .hljs-title.class_,
+.vscode-dark .hljs-title.class_.inherited__,
+.vscode-dark .hljs-title.function_ {
+  color: #d2a8ff;
+}
+
+body.vscode-dark .hljs-attr,
+body.vscode-dark .hljs-attribute,
+body.vscode-dark .hljs-literal,
+body.vscode-dark .hljs-meta,
+body.vscode-dark .hljs-number,
+body.vscode-dark .hljs-operator,
+body.vscode-dark .hljs-variable,
+body.vscode-dark .hljs-selector-attr,
+body.vscode-dark .hljs-selector-class,
+body.vscode-dark .hljs-selector-id,
+.vscode-dark .hljs-attr,
+.vscode-dark .hljs-attribute,
+.vscode-dark .hljs-literal,
+.vscode-dark .hljs-meta,
+.vscode-dark .hljs-number,
+.vscode-dark .hljs-operator,
+.vscode-dark .hljs-variable,
+.vscode-dark .hljs-selector-attr,
+.vscode-dark .hljs-selector-class,
+.vscode-dark .hljs-selector-id {
+  color: #79c0ff;
+}
+
+body.vscode-dark .hljs-regexp,
+body.vscode-dark .hljs-string,
+body.vscode-dark .hljs-meta .hljs-string,
+.vscode-dark .hljs-regexp,
+.vscode-dark .hljs-string,
+.vscode-dark .hljs-meta .hljs-string {
+  color: #a5d6ff;
+}
+
+body.vscode-dark .hljs-built_in,
+body.vscode-dark .hljs-symbol,
+.vscode-dark .hljs-built_in,
+.vscode-dark .hljs-symbol {
+  color: #ffa657;
+}
+
+body.vscode-dark .hljs-comment,
+body.vscode-dark .hljs-code,
+body.vscode-dark .hljs-formula,
+.vscode-dark .hljs-comment,
+.vscode-dark .hljs-code,
+.vscode-dark .hljs-formula {
+  color: #8b949e;
+}
+
+body.vscode-dark .hljs-name,
+body.vscode-dark .hljs-quote,
+body.vscode-dark .hljs-selector-tag,
+body.vscode-dark .hljs-selector-pseudo,
+.vscode-dark .hljs-name,
+.vscode-dark .hljs-quote,
+.vscode-dark .hljs-selector-tag,
+.vscode-dark .hljs-selector-pseudo {
+  color: #7ee787;
+}
+
+body.vscode-dark .hljs-subst,
+.vscode-dark .hljs-subst {
+  color: #c9d1d9;
+}
+
+body.vscode-dark .hljs-section,
+.vscode-dark .hljs-section {
+  color: #79c0ff;
+  font-weight: bold;
+}
+
+body.vscode-dark .hljs-bullet,
+.vscode-dark .hljs-bullet {
+  color: #f2cc60;
+}
+
+body.vscode-dark .hljs-emphasis,
+.vscode-dark .hljs-emphasis {
+  color: #c9d1d9;
+  font-style: italic;
+}
+
+body.vscode-dark .hljs-strong,
+.vscode-dark .hljs-strong {
+  color: #c9d1d9;
+  font-weight: bold;
+}
+
+body.vscode-dark .hljs-addition,
+.vscode-dark .hljs-addition {
+  color: #7ee787;
+  background-color: #033a16;
+}
+
+body.vscode-dark .hljs-deletion,
+.vscode-dark .hljs-deletion {
+  color: #ffa198;
+  background-color: #67060c;
 }

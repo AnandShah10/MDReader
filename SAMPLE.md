@@ -1,15 +1,17 @@
 # MD Reader Sample Document
 
-This file demonstrates various Markdown elements and code languages. Open it with **MD Reader: Preview Active File** (eye icon) *or* **MD Reader: Open Full Render** (preview icon in title bar / context menu / Command Palette) to test:
+This file demonstrates various Markdown elements and code languages. Open it with **MD Reader: Preview Active File** (eye icon) *or* **MD Reader: Open Full Render** (book icon in title bar / context menu / Command Palette) to test:
 
-- Real-time live updates (debounced)
-- Syntax highlighting with Highlight.js (multiple languages)
-- In-content toolbar + "Open Original MD File" button (full render mode)
-- Wider layout and GitHub-style rendering (full render)
+- Real-time live updates (debounced 150ms)
+- Syntax highlighting with Highlight.js (many languages)
+- Local + remote images
+- GFM task lists, tables, strikethrough
+- Dark theme support (follows VS Code theme)
+- Scroll position preserved on live update
 
 ---
 
-**Tip**: Use the full render mode to see the sticky toolbar and button. Edit this file to see live updates in open panels.
+**Tip**: Edit this file while a panel is open to see live updates. Switch VS Code between light and dark themes to verify styling.
 
 ## Headings
 
@@ -43,7 +45,7 @@ Inline `code` example. `const example = "with syntax highlighting";`
    1. Nested
 3. Third item
 
-### Task List
+### Task List (GFM)
 - [x] Completed task
 - [ ] Open task
 - [ ] Another task
@@ -56,7 +58,7 @@ function greet(name) {
   console.log(`Hello, ${name}!`);
   return {
     message: "Welcome to MD Reader",
-    version: "0.0.5"
+    version: "0.0.8"
   };
 }
 greet("Developer");
@@ -187,14 +189,15 @@ echo "✅ Done!"
 ```json
 {
   "extension": "mdreader",
-  "version": "0.0.5",
+  "version": "0.0.8",
   "features": {
     "syntaxHighlighting": true,
-    "toolbar": true,
+    "localImages": true,
+    "darkTheme": true,
     "livePreview": true,
-    "editorIntegration": true
+    "scrollRestoration": true
   },
-  "languages": ["javascript", "python", "rust", "sql"],
+  "languages": ["javascript", "python", "rust", "sql", "css", "dockerfile"],
   "author": "Anand Shah"
 }
 ```
@@ -203,13 +206,14 @@ echo "✅ Done!"
 ```yaml
 extension:
   name: MD Reader
-  version: 0.0.5
+  version: 0.0.8
   publisher: AnandShah
 features:
   - real-time-preview
   - syntax-highlighting
-  - viewer-toolbar
-  - eye-icon-in-titlebar
+  - local-images
+  - dark-theme
+  - scroll-restoration
 languages:
   - javascript
   - typescript
@@ -218,9 +222,30 @@ languages:
   - cpp
   - go
   - rust
+  - css
+  - dockerfile
 settings:
-  theme: github
+  theme: auto
   csp: strict
+```
+
+### CSS
+```css
+.markdown-body {
+  max-width: 980px;
+  margin: 0 auto;
+  color: #24292e;
+}
+```
+
+### Dockerfile
+```dockerfile
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+CMD ["node", "out/extension.js"]
 ```
 
 ### XML / HTML
@@ -229,7 +254,7 @@ settings:
 <project>
   <metadata>
     <name>MD Reader</name>
-    <version>0.0.5</version>
+    <version>0.0.8</version>
     <author>Anand Shah</author>
   </metadata>
   <features>
@@ -254,22 +279,35 @@ settings:
 | Feature                    | Status     | Notes                                      |
 |----------------------------|------------|--------------------------------------------|
 | Real-time Preview          | ✅ Done    | Debounced updates (150ms) for both modes  |
-| Syntax Highlighting        | ✅ Done    | HLJS with 14+ languages + auto-detect     |
-| Full Render Toolbar        | ✅ Done    | Sticky header + "Open Original" button    |
-| Editor Icons & Menus       | ✅ Done    | Eye for preview, preview-icon for full    |
-| Per-Mode CSP & Security    | ✅ Done    | Scripts only in full render (with nonce)  |
-| Dual Panel Support         | ✅ Done    | Independent live updates for both         |
-| Dark Mode / Themes         | 🔄 Planned | Future enhancement                        |
+| Syntax Highlighting        | ✅ Done    | HLJS with 20+ languages + auto-detect     |
+| Local Images               | ✅ Done    | Relative + workspace paths via asWebviewUri |
+| Dark Theme                 | ✅ Done    | Follows VS Code light/dark/high-contrast  |
+| Scroll Restoration         | ✅ Done    | Preserves position on live update         |
+| GFM Task Lists & Tables    | ✅ Done    | Enabled via marked gfm option             |
+| Editor Icons & Menus       | ✅ Done    | Eye for preview, book for full render     |
 
 ## Links and Images
 
 - [GitHub Repository](https://github.com/AnandShah10/MDReader)
-- [VS Code Marketplace (Upcoming)](https://marketplace.visualstudio.com/)
+- [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=AnandShah.mdreader)
 
+### Remote image (HTTPS)
 ![Placeholder Image](https://via.placeholder.com/600x200?text=MD+Reader+Preview+Image)
+
+### Local image examples
+Place an image next to this file (e.g. `logo.png`) and use:
+
+```markdown
+![Local logo](./logo.png)
+![In subfolder](images/screenshot.png)
+```
+
+Extension icon (from extension media — may only resolve if path is under allowed roots):
+
+![Extension icon](media/icon.png)
 
 ---
 
-*Test file for MD Reader v0.0.5. Open with either preview or full render. Edit while panels are open to see live updates and syntax highlighting. Use the toolbar button (in full render) to return to this document.*
+*Test file for MD Reader v0.0.8. Open with either preview or full render. Edit while panels are open to see live updates, syntax highlighting, and scroll restoration.*
 
-**Try editing a code block above and watch the corresponding panel update instantly!**
+**Try editing a code block above and watch the corresponding panel update without jumping scroll position!**

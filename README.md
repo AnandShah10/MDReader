@@ -10,20 +10,23 @@
 - **Preview** (`mdreader.preview`): opens side-by-side (non-intrusive).
 - **Full Render** (`mdreader.fullRender`): renders Markdown *in-place* (replaces the editor view).
 
-Both deliver identical clean GitHub-styled rendering with syntax highlighting (via Highlight.js), real-time debounced updates, and no toolbar/header. 
+Both deliver identical clean GitHub-styled rendering with syntax highlighting (via Highlight.js), local image support, dark theme, GFM, real-time debounced updates with scroll restoration, and no toolbar/header. 
 
-**How it works**: The extension uses the **`marked`** library (a fast, spec-compliant Markdown parser/compiler for JavaScript) to convert `.md` file content into HTML via `marked.parse()`. A custom `marked.Renderer` integrates with **Highlight.js** (`hljs.highlight()`) for accurate syntax highlighting of code blocks. The resulting HTML is displayed in a VS Code Webview with GitHub-inspired CSS.
+**How it works**: The extension uses the **`marked`** library (GFM-enabled) to convert `.md` content into HTML. A custom `marked.Renderer` highlights code with **Highlight.js** and rewrites relative image paths to webview-safe URIs (`asWebviewUri`). The HTML is shown in a VS Code Webview with GitHub-inspired CSS that adapts to light/dark/high-contrast themes.
 
 Developed by **Anand Shah**.
 
 ## Features
 
 - **Dual Modes**: Lightweight side-by-side **Preview** + **Full Render** (opens in active editor column, replacing the Markdown source for focused viewing).
-- **Real-time Live Updates**: Debounced (150ms) on edit/save; works independently for both panels.
-- **Syntax Highlighting**: Highlight.js (core bundle) with GitHub-like theme; supports JavaScript, TypeScript, Python, Java, C#, C++, Go, Rust, SQL, Bash, JSON, YAML, XML, Markdown + aliases and auto-detection.
+- **Real-time Live Updates**: Debounced (150ms) on edit/save; works independently for both panels. Scroll position is preserved across updates.
+- **Local & Remote Images**: Relative paths (e.g. `./logo.png`, `images/shot.png`) and workspace images load correctly via `asWebviewUri`. Remote HTTPS and data URIs also work.
+- **GFM**: Tables, task lists, strikethrough, and autolinks via marked GFM mode.
+- **Syntax Highlighting**: Highlight.js with GitHub light/dark themes; supports JavaScript, TypeScript, Python, Java, C#, C++, Go, Rust, SQL, Bash, JSON, YAML, XML, Markdown, CSS, SCSS, Dockerfile, PowerShell, Ruby, PHP, Swift, Kotlin, INI/TOML + aliases and auto-detection.
+- **Dark Theme**: Follows VS Code light / dark / high-contrast themes for both body text and code highlighting.
 - **Clean Unified Styling**: Both modes use identical GitHub-inspired `markdown-body` (centered max-width 980px, padding, tables, blockquotes, etc.). No header or toolbar.
 - **Editor Integration**: Eye icon (`$(eye)`) for preview + book icon (`$(book)`) for full render in editor title bar; available in context menu and Command Palette.
-- **Secure & Lightweight**: Simplified CSP, `enableScripts: false`, `retainContextWhenHidden: true`, minimal dependencies.
+- **Secure & Lightweight**: Strict CSP, nonce-protected scroll script only, `retainContextWhenHidden: true`, minimal dependencies.
 - **Focus Behavior**: Preview preserves editor focus; full render takes the main view.
 - **Cross-compatible**: VS Code ^1.80.0+.
 
